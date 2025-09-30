@@ -1,23 +1,34 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv'
-import users from './routes/users';
-import projects from './routes/project';
-import task from './routes/task';
+import usersRoutes from './routes/users';
 import { swaggerUiHandler, swaggerDocHandler } from './swagger';
+import plantRoutes from './routes/plant';
+import wateringRoutes from './routes/watering';
+import notificationRoutes from './routes/notification';
+import './utils/cronJob';
+import http from 'http';
+import { wss } from './utils/websocket'; 
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT;
 
+// HTTP server
+const server = http.createServer(app);
+
+// Attach WebSocket server to the HTTP server
+wss.options.server = server;
+
+
 app.use(express.json());
 app.use(cors())
 
-app.use('/api', users);
-app.use('/api', projects);
-app.use('/api', task);
-
+app.use('/api', usersRoutes);
+app.use('/api', plantRoutes);
+app.use('/api', wateringRoutes);
+app.use('/api', notificationRoutes);
 
 app.use('/api-docs', swaggerUiHandler, swaggerDocHandler);
 

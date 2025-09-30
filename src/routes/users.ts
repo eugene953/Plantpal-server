@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { createUser, loginUser } from '../models';
+import { createUser, loginUser } from '../controllers/userController';
 
 const router = Router();
 
@@ -17,11 +17,11 @@ const router = Router();
  *           schema:
  *             type: object
  *             required:
- *               - fullName
+ *               - name
  *               - email
- *               - password
+ *               - passwordHash
  *             properties:
- *               fullName:
+ *               name:
  *                 type: string
  *                 example: John Doe
  *               email:
@@ -47,7 +47,7 @@ const router = Router();
  *                     id:
  *                       type: integer
  *                       example: 1
- *                     fullName:
+ *                     name:
  *                       type: string
  *                       example: John Doe
  *                     email:
@@ -69,25 +69,34 @@ const router = Router();
  *       500:
  *         description: Internal server error
  */
-router.post('/register', async (req: Request, res: Response) => {
-  const { fullName, email, password } = req.body;
 
-  if (!fullName || !email || !password) {
+router.post('/register', async (req: Request, res: Response) => {
+  const { name, email, passwordHash } = req.body;
+
+  console.log("Incoming body:", req.body);
+
+  if (!name || !email || !passwordHash) {
     return res.status(400).json({ message: 'Missing fields' });
   }
 
   try {
-    const { user, token } = await createUser(fullName, email, password);
+    const { user, token } = await createUser(name, email, passwordHash);
     res.status(201).json({
       message: 'User created successfully',
-      user: { id: user.id, fullName: user.fullName, email: user.email },
+      user: { id: user.id, fullName: user.name, email: user.email },
       token,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error inserting user:', error);
+
+    if (error.message === 'Email already registered') {
+      return res.status(400).json({ message: 'Email is already taken' });
+    }
+
     res.status(500).json({ message: 'Internal server error' });
   }
 });
+
 
 /**
  * @swagger
@@ -104,7 +113,7 @@ router.post('/register', async (req: Request, res: Response) => {
  *             type: object
  *             required:
  *               - email
- *               - password
+ *               - passwordHash
  *             properties:
  *               email:
  *                 type: string
@@ -129,7 +138,7 @@ router.post('/register', async (req: Request, res: Response) => {
  *                     id:
  *                       type: integer
  *                       example: 1
- *                     fullName:
+ *                     name:
  *                       type: string
  *                       example: John Doe
  *                     email:
@@ -144,17 +153,17 @@ router.post('/register', async (req: Request, res: Response) => {
  *         description: Invalid credentials
  */
 router.post('/login', async (req: Request, res: Response) => {
-  const { email, password } = req.body;
+  const { email, passwordHash } = req.body;
 
-  if (!email || !password) {
+  if (!email || !passwordHash) {
     return res.status(400).json({ message: 'Email and password are required' });
   }
 
   try {
-    const { user, token } = await loginUser(email, password);
+    const { user, token } = await loginUser(email, passwordHash);
     res.json({
       message: 'Login successful',
-      user: { id: user.id, fullName: user.fullName, email: user.email },
+      user: { id: user.id, fullName: user.name, email: user.email },
       token,
     });
   } catch (error) {
